@@ -6,8 +6,8 @@ Repositori ini berisi Postman Collection untuk menguji API CRUD data movie, mock
 
 | | |
 |---|---|
-| Nama | `<NAMA LENGKAP>` |
-| NIM | `<NIM>` |
+| Nama | `Immanuel Parasian Lumbantobing` |
+| NIM | `11S24035` |
 | API yang diuji | `https://ca886c54eabe2dc8aced.free.beeceptor.com/api/movies` |
 
 ## Struktur repositori
