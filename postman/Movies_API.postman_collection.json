@@ -1,0 +1,592 @@
+{
+  "info": {
+    "_postman_id": "6c410f0e-f3fe-41de-9b1f-673a1ad30941",
+    "name": "NIM Movies API",
+    "description": "Praktikum W12S2 - API Testing (Pengujian dan Penjaminan Mutu Perangkat Lunak).\n\nPengujian CRUD pada API manajemen data movie (Beeceptor).\n\n**Cara pakai:** jalankan seluruh collection dengan *Run collection* secara berurutan dari atas ke bawah. Request *Create Movie* menyimpan `movie_id` ke collection variable yang dipakai oleh request lainnya.\n\nGanti `NIM` pada nama collection dengan NIM kamu (contoh: `11S24035 Movies API`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. CRUD Movies (Skenario Positif)",
+      "description": "Alur CRUD lengkap: Create -> Read All -> Read by Id -> Update -> Verifikasi -> Delete -> Verifikasi.",
+      "item": [
+        {
+          "name": "Create Movie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Parse response JSON dengan aman (kalau bukan JSON, tampilkan teksnya di Console)",
+                  "let jsonData = {};",
+                  "try {",
+                  "    jsonData = pm.response.json();",
+                  "} catch (e) {",
+                  "    console.log(\"Response bukan JSON:\", pm.response.text());",
+                  "}",
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, jsonData);",
+                  "",
+                  "const requestBody = JSON.parse(pm.request.body.raw);",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response berisi title, director, genre, releaseYear, rating\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"title\");",
+                  "    pm.expect(jsonData).to.have.property(\"director\");",
+                  "    pm.expect(jsonData).to.have.property(\"genre\");",
+                  "    pm.expect(jsonData).to.have.property(\"releaseYear\");",
+                  "    pm.expect(jsonData).to.have.property(\"rating\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response memiliki id yang dibuat server\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"id\");",
+                  "    pm.expect(jsonData.id).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Nilai response sama dengan data yang dikirim\", function () {",
+                  "    pm.expect(jsonData.title).to.eql(requestBody.title);",
+                  "    pm.expect(jsonData.director).to.eql(requestBody.director);",
+                  "    pm.expect(jsonData.genre).to.eql(requestBody.genre);",
+                  "    pm.expect(jsonData.releaseYear).to.eql(requestBody.releaseYear);",
+                  "    pm.expect(jsonData.rating).to.eql(requestBody.rating);",
+                  "});",
+                  "",
+                  "// Simpan id movie ke collection variable agar dipakai request berikutnya",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set(\"movie_id\", jsonData.id);",
+                  "    console.log(\"movie_id disimpan:\", jsonData.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/movies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies"
+              ]
+            },
+            "description": "Tugas 1 - Menambahkan movie baru. Test: status 200 dan response berisi title, director, genre, releaseYear, rating. `id` dari response disimpan ke collection variable `movie_id`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Inception\",\n    \"director\": \"Christopher Nolan\",\n    \"genre\": \"Science Fiction\",\n    \"releaseYear\": 2010,\n    \"rating\": 8.8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Movies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Parse response JSON dengan aman (kalau bukan JSON, tampilkan teksnya di Console)",
+                  "let jsonData = {};",
+                  "try {",
+                  "    jsonData = pm.response.json();",
+                  "} catch (e) {",
+                  "    console.log(\"Response bukan JSON:\", pm.response.text());",
+                  "}",
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, jsonData);",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response JSON berbentuk array\", function () {",
+                  "    pm.expect(jsonData).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Array berisi minimal 1 movie\", function () {",
+                  "    pm.expect(jsonData.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Movie yang baru dibuat ada di dalam daftar\", function () {",
+                  "    const ids = jsonData.map(function (movie) { return movie.id; });",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"movie_id\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/movies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies"
+              ]
+            },
+            "description": "Tugas 2 - Mengambil seluruh data movie. Test: status 200 dan response JSON berbentuk array."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Movie by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Parse response JSON dengan aman (kalau bukan JSON, tampilkan teksnya di Console)",
+                  "let jsonData = {};",
+                  "try {",
+                  "    jsonData = pm.response.json();",
+                  "} catch (e) {",
+                  "    console.log(\"Response bukan JSON:\", pm.response.text());",
+                  "}",
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, jsonData);",
+                  "",
+                  "// JSON Schema yang diharapkan untuk satu data movie",
+                  "const schema = {",
+                  "    \"type\": \"object\",",
+                  "    \"properties\": {",
+                  "        \"id\":          { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"title\":       { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"director\":    { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"genre\":       { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"releaseYear\": { \"type\": \"integer\", \"minimum\": 1888 },",
+                  "        \"rating\":      { \"type\": \"number\", \"minimum\": 0, \"maximum\": 10 }",
+                  "    },",
+                  "    \"required\": [\"id\", \"title\", \"director\", \"genre\", \"releaseYear\", \"rating\"]",
+                  "};",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Check Key existence\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"id\");",
+                  "    pm.expect(jsonData).to.have.property(\"title\");",
+                  "    pm.expect(jsonData).to.have.property(\"director\");",
+                  "    pm.expect(jsonData).to.have.property(\"genre\");",
+                  "    pm.expect(jsonData).to.have.property(\"releaseYear\");",
+                  "    pm.expect(jsonData).to.have.property(\"rating\");",
+                  "});",
+                  "",
+                  "pm.test(\"Check a Movie is Inception (data benar sesuai id)\", function () {",
+                  "    console.log(\"movie_id:\", pm.collectionVariables.get(\"movie_id\"));",
+                  "    pm.expect(jsonData.id).to.eql(pm.collectionVariables.get(\"movie_id\"));",
+                  "    pm.expect(jsonData.title).to.eql(\"Inception\");",
+                  "    pm.expect(jsonData.director).to.eql(\"Christopher Nolan\");",
+                  "    pm.expect(jsonData.genre).to.eql(\"Science Fiction\");",
+                  "    pm.expect(jsonData.releaseYear).to.eql(2010);",
+                  "    pm.expect(jsonData.rating).to.eql(8.8);",
+                  "});",
+                  "",
+                  "pm.test(\"Validate JSON schema\", function () {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/movies/:id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{movie_id}}",
+                  "description": "ID movie, otomatis diisi dari response Create Movie"
+                }
+              ]
+            },
+            "description": "Tugas 3 & 6 - Mengambil detail movie berdasarkan id. Test: status 200, data benar untuk movie tersebut, dan validasi JSON Schema."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Movie by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Parse response JSON dengan aman (kalau bukan JSON, tampilkan teksnya di Console)",
+                  "let jsonData = {};",
+                  "try {",
+                  "    jsonData = pm.response.json();",
+                  "} catch (e) {",
+                  "    console.log(\"Response bukan JSON:\", pm.response.text());",
+                  "}",
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, jsonData);",
+                  "",
+                  "const requestBody = JSON.parse(pm.request.body.raw);",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response berisi title, director, genre, releaseYear, rating\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"title\");",
+                  "    pm.expect(jsonData).to.have.property(\"director\");",
+                  "    pm.expect(jsonData).to.have.property(\"genre\");",
+                  "    pm.expect(jsonData).to.have.property(\"releaseYear\");",
+                  "    pm.expect(jsonData).to.have.property(\"rating\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response mengandung data yang sudah diperbarui\", function () {",
+                  "    pm.expect(jsonData.title).to.eql(requestBody.title);",
+                  "    pm.expect(jsonData.director).to.eql(requestBody.director);",
+                  "    pm.expect(jsonData.genre).to.eql(requestBody.genre);",
+                  "    pm.expect(jsonData.releaseYear).to.eql(requestBody.releaseYear);",
+                  "    pm.expect(jsonData.rating).to.eql(requestBody.rating);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/movies/:id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{movie_id}}",
+                  "description": "ID movie, otomatis diisi dari response Create Movie"
+                }
+              ]
+            },
+            "description": "Tugas 4 - Mengubah data movie berdasarkan id. Test: status 200 dan response mengandung data yang diperbarui.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Inception II\",\n    \"director\": \"Christopher Nolan II\",\n    \"genre\": \"Science Fiction\",\n    \"releaseYear\": 2011,\n    \"rating\": 8.9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Movie by Id (Verifikasi Update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Parse response JSON dengan aman (kalau bukan JSON, tampilkan teksnya di Console)",
+                  "let jsonData = {};",
+                  "try {",
+                  "    jsonData = pm.response.json();",
+                  "} catch (e) {",
+                  "    console.log(\"Response bukan JSON:\", pm.response.text());",
+                  "}",
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, jsonData);",
+                  "",
+                  "// JSON Schema yang diharapkan untuk satu data movie",
+                  "const schema = {",
+                  "    \"type\": \"object\",",
+                  "    \"properties\": {",
+                  "        \"id\":          { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"title\":       { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"director\":    { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"genre\":       { \"type\": \"string\", \"minLength\": 1 },",
+                  "        \"releaseYear\": { \"type\": \"integer\", \"minimum\": 1888 },",
+                  "        \"rating\":      { \"type\": \"number\", \"minimum\": 0, \"maximum\": 10 }",
+                  "    },",
+                  "    \"required\": [\"id\", \"title\", \"director\", \"genre\", \"releaseYear\", \"rating\"]",
+                  "};",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Perubahan data tersimpan di server (Inception II)\", function () {",
+                  "    pm.expect(jsonData.id).to.eql(pm.collectionVariables.get(\"movie_id\"));",
+                  "    pm.expect(jsonData.title).to.eql(\"Inception II\");",
+                  "    pm.expect(jsonData.director).to.eql(\"Christopher Nolan II\");",
+                  "    pm.expect(jsonData.releaseYear).to.eql(2011);",
+                  "    pm.expect(jsonData.rating).to.eql(8.9);",
+                  "});",
+                  "",
+                  "pm.test(\"Validate JSON schema\", function () {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/movies/:id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{movie_id}}",
+                  "description": "ID movie, otomatis diisi dari response Create Movie"
+                }
+              ]
+            },
+            "description": "Pengujian tambahan - memastikan perubahan dari PUT benar-benar tersimpan di server."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Movie by Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Parse response JSON dengan aman (kalau bukan JSON, tampilkan teksnya di Console)",
+                  "let jsonData = {};",
+                  "try {",
+                  "    jsonData = pm.response.json();",
+                  "} catch (e) {",
+                  "    console.log(\"Response bukan JSON:\", pm.response.text());",
+                  "}",
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, jsonData);",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Check message success (penghapusan berhasil)\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"success\");",
+                  "    pm.expect(jsonData.success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/movies/:id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{movie_id}}",
+                  "description": "ID movie, otomatis diisi dari response Create Movie"
+                }
+              ]
+            },
+            "description": "Tugas 5 - Menghapus movie berdasarkan id. Test: status 200 dan `success: true`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Movie by Id (Verifikasi Delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, pm.response.text());",
+                  "",
+                  "pm.test(\"Status code is 404 (movie sudah tidak ada)\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/movies/:id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{movie_id}}",
+                  "description": "ID movie, otomatis diisi dari response Create Movie"
+                }
+              ]
+            },
+            "description": "Pengujian tambahan - memastikan movie yang sudah dihapus tidak dapat diambil lagi (status 404)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Skenario Negatif",
+      "description": "Pengujian dengan input yang tidak valid.",
+      "item": [
+        {
+          "name": "Get Movie by Random Id",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Buat id acak memakai dynamic variable bawaan Postman ($randomUUID)",
+                  "const randomId = pm.variables.replaceIn(\"{{$randomUUID}}\");",
+                  "pm.collectionVariables.set(\"random_id\", randomId);",
+                  "console.log(\"random_id:\", randomId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(pm.info.requestName, \"->\", pm.response.code, pm.response.text());",
+                  "",
+                  "pm.test(\"Status code is 404 untuk id yang tidak terdaftar\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response tidak mengembalikan data movie\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Christopher Nolan\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/movies/{{random_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "movies",
+                "{{random_id}}"
+              ]
+            },
+            "description": "Random Test - mengambil movie dengan id acak dari dynamic variable `{{$randomUUID}}`. Server diharapkan mengembalikan error 404."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Pre-request script level collection: dijalankan sebelum SETIAP request",
+          "console.log(\">> \" + pm.info.requestName + \" | \" + pm.request.method + \" \" + pm.variables.replaceIn(pm.request.url.toString()));"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Test level collection: berlaku untuk SEMUA request di collection ini",
+          "pm.test(\"[Global] Response time di bawah 5000 ms\", function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "// Response sukses (2xx) wajib berformat JSON",
+          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+          "    pm.test(\"[Global] Content-Type response adalah JSON\", function () {",
+          "        pm.response.to.have.header(\"Content-Type\");",
+          "        pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://ca886c54eabe2dc8aced.free.beeceptor.com/api",
+      "type": "string"
+    },
+    {
+      "key": "movie_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "random_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

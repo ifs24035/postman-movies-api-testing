@@ -1,0 +1,71 @@
+# CI/CD API Testing dengan Newman (Postman collection runner untuk command line).
+# Tidak butuh Postman API key. Berjalan otomatis setiap push, pull request,
+# setiap hari pukul 06.00 WIB (23.00 UTC), dan bisa dijalankan manual dari tab Actions.
+name: API Test (Newman)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+
+jobs:
+  test-local-mock:
+    name: Test collection - Local Mock Server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Newman
+        run: npm install
+
+      - name: Jalankan mock server di background
+        run: |
+          nohup node mock-server/server.js > mock-server.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -s http://localhost:3000/api/movies > /dev/null && echo "Mock server siap" && exit 0
+            sleep 1
+          done
+          echo "Mock server gagal start" && cat mock-server.log && exit 1
+
+      - name: Run Postman collection (Local Mock)
+        run: npm run test:local
+
+      - name: Upload laporan test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report-local
+          path: |
+            reports/
+            mock-server.log
+
+  test-beeceptor:
+    name: Test collection - Beeceptor (Online)
+    runs-on: ubuntu-latest
+    # Endpoint Beeceptor gratis dipakai bersama dan punya batas request harian (bisa kena HTTP 429).
+    # continue-on-error supaya pipeline tidak merah hanya karena kuota Beeceptor habis.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Run Postman collection (Beeceptor)
+        run: npm run test:beeceptor
+      - name: Upload laporan test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report-beeceptor
+          path: reports/

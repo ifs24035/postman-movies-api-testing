@@ -1,0 +1,19 @@
+{
+  "name": "postman-movies-api-testing",
+  "version": "1.0.0",
+  "description": "Praktikum W12S2 API Testing - Postman collection, mock server, dan CI/CD untuk Movies API",
+  "private": true,
+  "scripts": {
+    "mock": "node mock-server/server.js",
+    "test:beeceptor": "newman run postman/Movies_API.postman_collection.json -e postman/Beeceptor.postman_environment.json --delay-request 300 -r cli,htmlextra,junit --reporter-htmlextra-export reports/report-beeceptor.html --reporter-junit-export reports/junit-beeceptor.xml",
+    "test:local": "newman run postman/Movies_API.postman_collection.json -e postman/Local_Mock.postman_environment.json -r cli,htmlextra,junit --reporter-htmlextra-export reports/report-local.html --reporter-junit-export reports/junit-local.xml",
+    "set-nim": "node scripts/set-nim.js"
+  },
+  "devDependencies": {
+    "newman": "^6.2.1",
+    "newman-reporter-htmlextra": "^1.23.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

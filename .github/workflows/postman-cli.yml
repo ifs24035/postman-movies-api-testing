@@ -1,0 +1,40 @@
+# CI/CD sesuai modul: menjalankan collection memakai Postman CLI di GitHub Actions.
+# Butuh repository secret bernama POSTMAN_API_KEY
+# (Settings > Secrets and variables > Actions > New repository secret).
+#
+# Alternatif persis seperti modul: di Postman klik Run collection > Automate runs via CLI >
+# Configure command > pilih GitHub Actions, lalu ganti isi step "Run API tests" di bawah
+# dengan perintah `postman collection run <collection-uid> ...` yang di-generate Postman.
+name: Postman CLI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  automated-api-tests:
+    runs-on: ubuntu-latest
+    env:
+      POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cek POSTMAN_API_KEY
+        run: |
+          if [ -z "$POSTMAN_API_KEY" ]; then
+            echo "::error::Secret POSTMAN_API_KEY belum diisi. Tambahkan di Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Install Postman CLI
+        run: curl -o- "https://dl-cli.pstmn.io/install/linux64.sh" | sh
+
+      - name: Login to Postman CLI
+        run: postman login --with-api-key "$POSTMAN_API_KEY"
+
+      - name: Run API tests
+        run: |
+          postman collection run "postman/Movies_API.postman_collection.json" \
+            -e "postman/Beeceptor.postman_environment.json" \
+            --delay-request 300
